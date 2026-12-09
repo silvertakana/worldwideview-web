@@ -97,7 +97,18 @@
 #                     runner. There is no Supabase URL secret and no
 #                     service-role-key secret, and no environment-scoped
 #                     secrets exist, so PostgREST is not an option here.
-#   STRIPE_SECRET_KEY used read-only; the script only ever issues GET requests.
+#   STRIPE_SECRET_KEY  the name the script reads; the value behind it is the repo
+#                     secret STRIPE_RECONCILE_SECRET_KEY, a restricted read-only
+#                     key on the LIVE Stripe account that holds the hub's
+#                     subscriptions. Deliberately a separate secret instead of a
+#                     rotation, because the plain STRIPE_SECRET_KEY is a test-mode
+#                     key on a second account and cannot see this account's
+#                     objects at all: behind that one the run read zero
+#                     subscriptions and flagged every ledger row as drift on every
+#                     scheduled night from 2026-09-25, while being blind to the
+#                     bucket that catches money taken and not recorded.
+#                     billing-e2e keeps the test key its own header documents.
+#                     The script itself still only ever issues GETs.
 #   CROSS_SERVICE_SECRET a repository secret since 2026-09-15 (confirmed against
 #                     `gh secret list`), and the credential that lets this job
 #                     ask the globe to enforce deadlines it has armed on itself.
@@ -143,7 +154,7 @@ jobs:
       - name: Run the reconciliation
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_RECONCILE_SECRET_KEY }}
           CROSS_SERVICE_SECRET: ${{ secrets.CROSS_SERVICE_SECRET }}
           WWV_GLOBE_URL: ${{ vars.WWV_GLOBE_URL || 'https://cloud-wwv.dev' }}
         run: node scripts/billing-reconcile.mjs
